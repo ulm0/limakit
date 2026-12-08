@@ -1,8 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "enabledManagers": [
-    "custom.regex"
+    "custom.regex",
+    "dockerfile",
+    "github-actions"
   ],
+  "customDatasources": {
+    "linuxkit-pkg": {
+      "description": "a linuxkit/* package's image tag is the git tree hash of its pkg/<name> directory on linuxkit master",
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/linuxkit/linuxkit/contents/pkg?ref=master",
+      "transformTemplates": [
+        "{\"releases\": [{\"version\": \"master\", \"digest\": $[name = \"{{packageName}}\"].sha}]}"
+      ]
+    }
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -15,6 +26,45 @@
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "linuxkit/* packages, tagged by tree hash: followed as digests of linuxkit master",
+      "managerFilePatterns": [
+        "/^limakit\\.yml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>linuxkit/(?<packageName>[a-z0-9-]+)):(?<currentDigest>[a-f0-9]{40})"
+      ],
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "custom.linuxkit-pkg",
+      "autoReplaceStringTemplate": "{{depName}}:{{newDigest}}"
+    },
+    {
+      "customType": "regex",
+      "description": "the docker service (dind): digest, with its tag in the comment",
+      "managerFilePatterns": [
+        "/^limakit\\.yml$/"
+      ],
+      "matchStrings": [
+        "image: (?<depName>docker)@(?<currentDigest>sha256:[a-f0-9]+) # docker:(?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "docker",
+      "autoReplaceStringTemplate": "image: {{depName}}@{{newDigest}} # docker:{{newValue}}"
+    },
+    {
+      "customType": "regex",
+      "description": "the linuxkit CLI, built from a linuxkit master commit",
+      "managerFilePatterns": [
+        "/^Makefile$/"
+      ],
+      "matchStrings": [
+        "LINUXKIT_COMMIT := (?<currentDigest>[a-f0-9]{40})"
+      ],
+      "depNameTemplate": "linuxkit",
+      "packageNameTemplate": "https://github.com/linuxkit/linuxkit",
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
     }
   ],
   "packageRules": [
@@ -24,6 +74,14 @@
         "ghcr.io/ulm0/lk-kernel"
       ],
       "allowedVersions": "/^6\\.18\\./"
+    },
+    {
+      "description": "the CLI and its packages move together, from the same master",
+      "matchDepNames": [
+        "linuxkit",
+        "linuxkit/**"
+      ],
+      "groupName": "linuxkit"
     }
   ]
 }

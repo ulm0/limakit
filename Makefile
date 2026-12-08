@@ -1,6 +1,8 @@
 export DOCKER_HOST ?= $(shell docker context inspect --format "{{.Endpoints.docker.Host}}")
-LK := bin/linuxkit
-LINUXKIT_VERSION := v1.8.2
+# the linuxkit CLI, built from github.com/linuxkit/linuxkit master at this commit (Renovate bumps it,
+# with the linuxkit/* packages in limakit.yml); the commit is in the file name so a bump rebuilds it
+LINUXKIT_COMMIT := da9698184c0e0ae629bfb853f58230f0f73bf3c1
+LK := bin/linuxkit-$(LINUXKIT_COMMIT)
 # images limakit.yml uses; local builds tag these names, otherwise linuxkit pulls them from GHCR (CI pushes them)
 REGISTRY := ghcr.io/ulm0/limakit
 # the kernel limakit.yml pins (github.com/ulm0/lk-kernel)
@@ -9,9 +11,8 @@ LIMA_IMAGE := $(REGISTRY)/lima:latest
 all: out/limakit-squashfs.img
 
 $(LK):
-	mkdir -p bin
-	curl -fsSL -o $@ https://github.com/linuxkit/linuxkit/releases/download/$(LINUXKIT_VERSION)/linuxkit-$$(uname -s | tr A-Z a-z)-$$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-	chmod +x $@
+	GOBIN=$(CURDIR)/bin go install github.com/linuxkit/linuxkit/src/cmd/linuxkit@$(LINUXKIT_COMMIT)
+	mv bin/linuxkit $@
 
 lima-image: $(wildcard lima-init/* lima-init/shims/*)
 	docker build -t $(LIMA_IMAGE) lima-init
@@ -20,7 +21,7 @@ lima-image: $(wildcard lima-init/* lima-init/shims/*)
 # kernel+squashfs: Lima boots out/limakit-kernel directly with the squashfs as root disk (lima.yaml),
 # so the root filesystem stays on disk instead of unpacking into RAM. linuxkit takes images from the
 # docker cache first (local builds win), then pulls from GHCR.
-# linuxkit v1.8.2 resolves ghcr.io names against Docker Hub when pulling, so docker pulls the kernel first
+# linuxkit (seen in v1.8.2) resolves ghcr.io names against Docker Hub when pulling, so docker pulls the kernel first
 out/limakit-squashfs.img: limakit.yml lima-image | $(LK)
 	docker image inspect $(KERNEL_IMAGE) >/dev/null 2>&1 || docker pull -q $(KERNEL_IMAGE)
 	mkdir -p out && $(LK) build --docker --decompress-kernel --format kernel+squashfs --arch arm64 --dir out --name limakit limakit.yml
