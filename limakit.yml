@@ -54,7 +54,7 @@ services:
   # propagate (rshared -> rslave) into dockerd's namespace at the same path, so `docker run -v` sees them.
   # Mounts outside these roots are invisible to docker (lima-init/entrypoint.sh warns about them).
   - name: docker
-    image: docker@sha256:3e5756e2b6dad6a5f1f5deacf0a19f9eaa2581b76ae092b2d4a118162e1d4d4e # docker:29-dind
+    image: docker@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c # docker:29-dind
     capabilities:
       - all
     net: host
