@@ -1,7 +1,7 @@
 export DOCKER_HOST ?= $(shell docker context inspect --format "{{.Endpoints.docker.Host}}")
 # the linuxkit CLI, built from github.com/linuxkit/linuxkit master at this commit (Renovate bumps it,
 # with the linuxkit/* packages in limakit.yml); the commit is in the file name so a bump rebuilds it
-LINUXKIT_COMMIT := da9698184c0e0ae629bfb853f58230f0f73bf3c1
+LINUXKIT_COMMIT := 74803c10727ae653911c527f73d237965bb61ea3
 LK := bin/linuxkit-$(LINUXKIT_COMMIT)
 # images limakit.yml uses; local builds tag these names, otherwise linuxkit pulls them from GHCR (CI pushes them)
 REGISTRY := ghcr.io/ulm0/limakit
